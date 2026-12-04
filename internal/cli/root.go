@@ -227,7 +227,7 @@ Documentation : https://github.com/YorkHost-fr/yorkhost-cli`,
 		}
 	}
 	add("start", newLoginCmd(a), newLogoutCmd(a), newWhoamiCmd(a), newAuthCmd(a))
-	add("infra", newServiceCmd(a), newVPSCmd(a), newGameCmd(a), newSandboxCmd(a), newAntiDDoSCmd(a))
+	add("infra", newServiceCmd(a), newVPSCmd(a), newGameCmd(a), newSandboxCmd(a), newAntiDDoSCmd(a), newSMTPCmd(a))
 	add("account", newAccountCmd(a), newInvoiceCmd(a), newTicketCmd(a), newCatalogCmd(a), newOrderCmd(a))
 	add("tools", newConfigCmd(a), newAPICmd(a), newMCPCmd(a), newVersionCmd(a))
 	root.AddCommand(newGenDocsCmd(root))
