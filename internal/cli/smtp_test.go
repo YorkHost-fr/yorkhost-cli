@@ -182,7 +182,7 @@ func TestSMTPMessagesCoverAllCodes(t *testing.T) {
 	}
 	// Autre code : erreur inchangée.
 	other := &api.Error{Status: 403, Code: "missing_scope", RequiredScope: "antiddos:write"}
-	if translateSMTPError(other, "x") != error(other) {
+	if got := translateSMTPError(other, "x"); !errors.Is(got, other) || got.Error() != other.Error() {
 		t.Error("erreur hors smtp modifiée")
 	}
 }
