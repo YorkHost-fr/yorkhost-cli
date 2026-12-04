@@ -159,6 +159,49 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		}
 		js(w, 200, map[string]any{"backend": "netops", "rule_id": r.PathValue("id")})
 	}))
+	// Opt-in SMTP : formats de yorkhost-api (internal/handlers/v1/client/antiddos_smtp.go).
+	smtpOptin := func(status string) map[string]any {
+		return map[string]any{"id": "o1", "ip": "203.0.113.10", "status": status, "usage": "Postfix pour les mails du site", "daily_volume": 200,
+			"sending_domain": "exemple.fr", "rdns": "mail.exemple.fr", "dnsbl": "clean", "forced": false, "applied_on": []any{"fr-par02-edge-01"},
+			"checked_at": "2026-12-04T10:00:00Z", "closed_code": nil, "closed_reason": nil, "closed_at": nil}
+	}
+	mux.HandleFunc("GET /client/v1/antiddos/rules/smtp-outbound", auth(func(w http.ResponseWriter, r *http.Request) {
+		f.record(r)
+		switch r.URL.Query().Get("ip") {
+		case "203.0.113.10":
+			js(w, 200, map[string]any{"ip": "203.0.113.10", "optin": smtpOptin("active"), "dnsbl_configured": true,
+				"eligibility": map[string]any{"eligible": true, "paid_invoices": 3, "account_age_days": 120, "overdue_unpaid": 0}})
+		case "203.0.113.11":
+			o := smtpOptin("revoked")
+			o["closed_code"], o["closed_reason"], o["closed_at"] = "smtp_dnsbl_listed", "listed in zen.spamhaus.org", "2026-12-03T04:00:00Z"
+			js(w, 200, map[string]any{"ip": "203.0.113.11", "optin": o, "dnsbl_configured": true, "eligibility": map[string]any{"eligible": true}})
+		case "203.0.113.12":
+			js(w, 200, map[string]any{"ip": "203.0.113.12", "optin": nil, "dnsbl_configured": false, "eligibility": nil})
+		default:
+			js(w, 403, map[string]any{"error": "This IP address is not a VPS or dedicated server address of your account", "code": "ip_not_owned", "field": "ip"})
+		}
+	}))
+	mux.HandleFunc("POST /client/v1/antiddos/rules/smtp-outbound", auth(func(w http.ResponseWriter, r *http.Request) {
+		body := f.record(r)
+		switch {
+		case body["accept_terms"] != true:
+			js(w, 400, map[string]any{"error": "You must accept the mail sending terms", "code": "smtp_terms_required", "field": "accept_terms"})
+		case body["ip"] == "203.0.113.11":
+			js(w, 422, map[string]any{"error": "Aucun reverse DNS (PTR) n'est configuré pour 203.0.113.11. Configurez un reverse DNS pointant vers le nom de votre serveur mail (par exemple mail.exemple.fr), puis réessayez.", "code": "smtp_rdns_missing", "field": "ip"})
+		case body["ip"] == "203.0.113.12":
+			js(w, 503, map[string]any{"error": "Eligibility check unavailable, please retry later", "code": "smtp_check_unavailable"})
+		default:
+			js(w, 201, map[string]any{"backend": "netops", "optin": smtpOptin("active"), "checks": map[string]any{"rdns": "mail.exemple.fr", "dnsbl": "clean"}})
+		}
+	}))
+	mux.HandleFunc("DELETE /client/v1/antiddos/rules/smtp-outbound", auth(func(w http.ResponseWriter, r *http.Request) {
+		f.record(r)
+		if r.URL.Query().Get("ip") != "203.0.113.10" {
+			js(w, 404, map[string]any{"error": "L'envoi SMTP direct n'est pas ouvert pour cette adresse.", "code": "smtp_not_active", "field": "ip"})
+			return
+		}
+		js(w, 200, map[string]any{"backend": "netops", "optin": smtpOptin("disabled")})
+	}))
 	f.srv = httptest.NewServer(mux)
 	t.Cleanup(f.srv.Close)
 	return f

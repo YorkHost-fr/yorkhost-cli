@@ -95,6 +95,7 @@ Forme générale, comme `scw`, `ovhcloud` ou `aws` : **`yorkhost <ressource> <ve
 | `game` | `list`, `get`, `start`, `stop`, `restart`, `kill`, `metrics`, `open` | `yorkhost game metrics fivem-rp` |
 | `sandbox` | `list`, `get`, `create`, `delete`, `ssh`, `exec`, `ls`, `cat`, `upload`, `download`, `links`, `keep`, `claim`, `offers`, `key …`, `secret …` | `yorkhost sandbox create --ssh` |
 | `antiddos` | `attacks`, `targets`, `status`, `rules list/create/move/delete` | `yorkhost antiddos rules create --ip 203.0.113.10 --policy "FiveM UDP" --proto udp --dport 30120` |
+| `smtp` | `status`, `enable`, `disable` (port 25 sortant d'une IP) | `yorkhost smtp enable 203.0.113.10 --usage "Postfix, mails du site" --daily-volume 200 --domain exemple.fr --accept-terms` |
 | `account` | `get` | `yorkhost account` |
 | `invoice` | `list`, `get`, `pdf`, `pay` | `yorkhost invoice pdf 4242 --open` |
 | `ticket` | `list`, `get`, `create`, `reply`, `types` | `yorkhost ticket create -s "Panne" -b @log.txt` |
@@ -110,7 +111,8 @@ depuis le code : [docs/commands](docs/commands/yorkhost.md).
 **Garde-fous** : dans les commandes dédiées, arrêt, redémarrage, suppression et commande demandent une confirmation
 (`--yes` pour l'automatiser). Une commande passe toujours par un **devis** avant de créer
 la facture, et le paiement se fait sur la page sécurisée de l'espace client : aucun moyen de
-paiement ne transite par le CLI. La commande avancée `yorkhost api` envoie toutefois les
+paiement ne transite par le CLI. L'ouverture du port 25 sortant (`yorkhost smtp enable`) exige
+l'acceptation explicite de la clause mail des CGV (`--accept-terms` ; `--yes` ne suffit pas). La commande avancée `yorkhost api` envoie toutefois les
 requêtes brutes sans ces confirmations ; vérifiez toute écriture avant de l'exécuter.
 
 ## Sorties et scripts

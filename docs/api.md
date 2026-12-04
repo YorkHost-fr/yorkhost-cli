@@ -29,6 +29,9 @@ tableau indique, pour chaque commande, la route appelée et la permission requis
 | `antiddos rules create` | `POST /antiddos/rules` `{"ip","policy","proto_list","dport_list","sport_list","sip_list","description","position"}` | `antiddos:write` |
 | `antiddos rules move` | `POST /antiddos/rules/{id}/move` `{"position"}` | `antiddos:write` |
 | `antiddos rules delete` | `DELETE /antiddos/rules/{id}` (après confirmation) | `antiddos:write` |
+| `smtp status` | `GET /antiddos/rules/smtp-outbound?ip=` | `antiddos:read` |
+| `smtp enable` | `POST /antiddos/rules/smtp-outbound` `{"ip","usage","daily_volume","sending_domain","accept_terms"}` | `antiddos:write` |
+| `smtp disable` | `DELETE /antiddos/rules/smtp-outbound?ip=` (après confirmation) | `antiddos:write` |
 | `catalog` | `GET /catalog` | `services:read` |
 | `order create` | `POST /orders` (devis, puis avec `confirmation_token`) | `orders:write` |
 | `sandbox list`, `sandbox offers` | `GET /sandboxes` | `sandbox:read` |

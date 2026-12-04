@@ -51,6 +51,7 @@ Documentation : https://github.com/YorkHost-fr/yorkhost-cli
 * [yorkhost order](yorkhost_order.md)	 - Commander un produit
 * [yorkhost sandbox](yorkhost_sandbox.md)	 - Sandboxes agents : VM d'essai jetables (SSH via yorkhost.sh)
 * [yorkhost service](yorkhost_service.md)	 - Tous vos services (VPS, dédiés, jeux, web…)
+* [yorkhost smtp](yorkhost_smtp.md)	 - Envoi SMTP direct : ouvrir ou fermer le port 25 sortant d'une IP
 * [yorkhost ticket](yorkhost_ticket.md)	 - Support : tickets, réponses
 * [yorkhost version](yorkhost_version.md)	 - Version du CLI (--check : nouvelle version disponible ?)
 * [yorkhost vps](yorkhost_vps.md)	 - VPS : état, démarrage, arrêt, métriques, SSH
