@@ -67,7 +67,9 @@ versions : [SemVer](https://semver.org/lang/fr/).
 - Releases GoReleaser (Linux, macOS, Windows, FreeBSD ; deb, rpm, apk), scripts d'installation
   avec vérification SHA-256.
 
-[Non publié]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.2.0...HEAD
+[Non publié]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/YorkHost-fr/yorkhost-cli/releases/tag/v0.1.0
