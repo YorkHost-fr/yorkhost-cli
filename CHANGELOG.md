@@ -5,6 +5,18 @@ versions : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.3.1] - 2027-01-02
+
+### Sécurité
+
+- Seuls les liens `https://` reçus de l'API sont ouverts dans le navigateur ou téléchargés
+  (`http://` reste admis vers la machine locale, pour le développement).
+- `invoice get/pdf/pay` refusent un ID contenant autre chose que des lettres, chiffres, `-` et `_` :
+  il ne peut plus faire écrire le PDF hors du dossier choisi.
+- `invoice pdf --open` n'ouvre que des fichiers `.pdf`.
+
+## [0.3.0] - 2026-12-04
+
 ### Ajouté
 
 - `smtp status/enable/disable <ip>` : envoi SMTP direct (port 25 sortant, fermé par défaut) d'une
@@ -55,7 +67,9 @@ versions : [SemVer](https://semver.org/lang/fr/).
 - Releases GoReleaser (Linux, macOS, Windows, FreeBSD ; deb, rpm, apk), scripts d'installation
   avec vérification SHA-256.
 
-[Non publié]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.2.0...HEAD
+[Non publié]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/YorkHost-fr/yorkhost-cli/releases/tag/v0.1.0
