@@ -5,13 +5,7 @@ versions : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
-### Ajouté
-
-- `smtp status/enable/disable <ip>` : envoi SMTP direct (port 25 sortant, fermé par défaut) d'une
-  IPv4 de VPS ou de serveur dédié. `enable` exige `--usage`, `--daily-volume`, `--domain` et
-  l'acceptation de la clause mail des CGV (`--accept-terms`, ou question interactive ; `--yes`
-  ne suffit pas), `disable` demande confirmation. Refus `smtp_*` affichés en français avec un
-  conseil. Nécessite yorkhost-api avec les routes `/client/v1/antiddos/rules/smtp-outbound`.
+## [0.3.1] - 2027-01-02
 
 ### Sécurité
 
@@ -20,6 +14,16 @@ versions : [SemVer](https://semver.org/lang/fr/).
 - `invoice get/pdf/pay` refusent un ID contenant autre chose que des lettres, chiffres, `-` et `_` :
   il ne peut plus faire écrire le PDF hors du dossier choisi.
 - `invoice pdf --open` n'ouvre que des fichiers `.pdf`.
+
+## [0.3.0] - 2026-12-04
+
+### Ajouté
+
+- `smtp status/enable/disable <ip>` : envoi SMTP direct (port 25 sortant, fermé par défaut) d'une
+  IPv4 de VPS ou de serveur dédié. `enable` exige `--usage`, `--daily-volume`, `--domain` et
+  l'acceptation de la clause mail des CGV (`--accept-terms`, ou question interactive ; `--yes`
+  ne suffit pas), `disable` demande confirmation. Refus `smtp_*` affichés en français avec un
+  conseil. Nécessite yorkhost-api avec les routes `/client/v1/antiddos/rules/smtp-outbound`.
 
 ## [0.2.0] - 2026-11-01
 
