@@ -21,6 +21,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/YorkHost-fr/yorkhost-cli/internal/safeurl"
 )
 
 // TokenSource : fournit le jeton Bearer ; Refresh est appelé une fois sur un
@@ -60,7 +62,7 @@ type Client struct {
 func New(baseURL string, tokens TokenSource, userAgent string) *Client {
 	return &Client{
 		BaseURL:    strings.TrimRight(baseURL, "/"),
-		HTTP:       &http.Client{Timeout: 90 * time.Second},
+		HTTP:       &http.Client{Timeout: 90 * time.Second, Transport: safeurl.Transport{}},
 		Tokens:     tokens,
 		UserAgent:  userAgent,
 		MaxRetries: 2,
@@ -225,15 +227,23 @@ func (c *Client) once(ctx context.Context, r Request, payload []byte) (*Response
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		return nil, &NetworkError{URL: c.BaseURL, Err: err}
+		return nil, c.NetError(err)
 	}
 	defer res.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(res.Body, 64<<20))
 	if err != nil {
-		return nil, &NetworkError{URL: c.BaseURL, Err: err}
+		return nil, c.NetError(err)
 	}
 	c.debugf("%s %s → %d (%s, %d o)", r.Method, u, res.StatusCode, time.Since(start).Round(time.Millisecond), len(b))
 	return &Response{Status: res.StatusCode, Header: res.Header, Body: b}, nil
+}
+
+// NetError : API injoignable, ou adresse refusée avant tout envoi (pas de relance).
+func (c *Client) NetError(err error) error {
+	if errors.Is(err, safeurl.ErrUnsafe) {
+		return fmt.Errorf("adresse de l'API %q refusée : %w", c.BaseURL, safeurl.ErrUnsafe)
+	}
+	return &NetworkError{URL: c.BaseURL, Err: err}
 }
 
 func (c *Client) debugf(format string, args ...any) {

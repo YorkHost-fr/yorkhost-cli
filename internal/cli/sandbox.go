@@ -254,7 +254,11 @@ func newSandboxCreateCmd(a *App) *cobra.Command {
 				a.Printer.Info("Le lien bureau n'est montré qu'une fois ; nouveau lien : yorkhost sandbox links %s", id)
 			}
 			if connect {
-				return a.runSSH([]string{sshTarget(sb)})
+				target, err := sshTarget(sb)
+				if err != nil {
+					return err
+				}
+				return a.runSSH([]string{target})
 			}
 			return nil
 		},
@@ -270,13 +274,14 @@ func newSandboxCreateCmd(a *App) *cobra.Command {
 }
 
 // sshTarget : « ssh sbx…@yorkhost.sh » → « sbx…@yorkhost.sh ».
-func sshTarget(sb map[string]any) string {
+func sshTarget(sb map[string]any) (string, error) {
 	s := strings.TrimSpace(str(sb, "ssh"))
 	s = strings.TrimSpace(strings.TrimPrefix(s, "ssh "))
 	if s == "" {
 		s = str(sb, "id") + "@yorkhost.sh"
 	}
-	return s
+	user, host, _ := strings.Cut(s, "@")
+	return sshDest(user, host)
 }
 
 func newSandboxDeleteCmd(a *App) *cobra.Command {
@@ -327,6 +332,10 @@ func newSandboxSSHCmd(a *App) *cobra.Command {
 			if st := str(sb, "status"); st != "running" {
 				a.Printer.Warn("La sandbox est %s : la connexion peut échouer.", st)
 			}
+			target, err := sshTarget(sb)
+			if err != nil {
+				return err
+			}
 			extra := args[1:]
 			// Options ssh (-L, -A…) avant la cible, commande après.
 			var opts, rest []string
@@ -341,7 +350,7 @@ func newSandboxSSHCmd(a *App) *cobra.Command {
 				}
 				rest = append(rest, extra[i])
 			}
-			return a.runSSH(append(append(opts, sshTarget(sb)), rest...))
+			return a.runSSH(append(append(opts, target), rest...))
 		},
 	}
 }

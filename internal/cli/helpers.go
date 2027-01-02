@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/url"
 	"os"
 	"os/exec"
@@ -19,6 +18,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/YorkHost-fr/yorkhost-cli/internal/output"
+	"github.com/YorkHost-fr/yorkhost-cli/internal/safeurl"
 )
 
 var idRe = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
@@ -187,31 +187,11 @@ func (a *App) waitFor(c context.Context, what string, timeout time.Duration, che
 	}
 }
 
-// errUnsafeURL : lien reçu qui n'est pas une adresse web sûre.
-var errUnsafeURL = errors.New("lien refusé : seules les adresses https:// sont acceptées")
-
-// checkWebURL : n'accepte que https://, ou http:// vers la machine locale
-// (développement). Les liens viennent des réponses de l'API : sans ce contrôle,
-// file:, smb: ou un schéma d'application serait confié tel quel au système.
-func checkWebURL(raw string) error {
-	u, err := url.Parse(raw)
-	if err != nil || u.Hostname() == "" {
-		return errUnsafeURL
-	}
-	if u.Scheme == "https" || u.Scheme == "http" && isLoopback(u.Hostname()) {
-		return nil
-	}
-	return errUnsafeURL
-}
-
-func isLoopback(host string) bool {
-	ip := net.ParseIP(host)
-	return host == "localhost" || ip != nil && ip.IsLoopback()
-}
-
-// openBrowser : ouvre une adresse web dans le navigateur par défaut.
+// openBrowser : ouvre une adresse web dans le navigateur par défaut. Les liens
+// viennent des réponses de l'API : sans contrôle, file:, smb: ou un schéma
+// d'application serait confié tel quel au système.
 func openBrowser(u string) error {
-	if err := checkWebURL(u); err != nil {
+	if err := safeurl.Check(u); err != nil {
 		return err
 	}
 	return launch(u)

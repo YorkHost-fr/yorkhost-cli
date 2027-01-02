@@ -23,6 +23,7 @@ import (
 	"github.com/YorkHost-fr/yorkhost-cli/internal/config"
 	"github.com/YorkHost-fr/yorkhost-cli/internal/output"
 	"github.com/YorkHost-fr/yorkhost-cli/internal/prompt"
+	"github.com/YorkHost-fr/yorkhost-cli/internal/safeurl"
 	"github.com/YorkHost-fr/yorkhost-cli/internal/version"
 )
 
@@ -146,6 +147,13 @@ func (a *App) init() error {
 	a.Printer.Out, a.Printer.Err, a.Printer.Quiet = a.Stdout, a.Stderr, a.Quiet
 	if a.Stdout != os.Stdout {
 		a.Printer.Color = false
+	}
+	// --api-url et YORKHOST_API_URL. Une api_url de profil est vérifiée à
+	// l'envoi, pour que « config set api_url » puisse toujours la corriger.
+	if a.APIURLFlag != "" || strings.TrimSpace(os.Getenv("YORKHOST_API_URL")) != "" {
+		if err := safeurl.Check(a.APIURL()); err != nil {
+			return usageErr(fmt.Errorf("adresse de l'API %q refusée : %w", a.APIURL(), err))
+		}
 	}
 	a.Prompt = prompt.Default()
 	a.Prompt.In, a.Prompt.Out = a.Stdin, a.Stderr

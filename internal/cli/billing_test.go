@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/YorkHost-fr/yorkhost-cli/internal/safeurl"
 )
 
 func TestDownloadFileRefusesExistingDestination(t *testing.T) {
@@ -90,27 +92,6 @@ func TestDownloadFileCreatesNewDestination(t *testing.T) {
 	}
 }
 
-func TestCheckWebURL(t *testing.T) {
-	for _, u := range []string{
-		"https://clients.yorkhost.fr/pay/1", "HTTPS://clients.yorkhost.fr", "https://203.0.113.1:8443/x?y=z#t",
-		"http://127.0.0.1:3000/f", "http://localhost/f", "http://[::1]:3000/f",
-	} {
-		if err := checkWebURL(u); err != nil {
-			t.Errorf("%q refusée : %v", u, err)
-		}
-	}
-	for _, u := range []string{
-		"", "-a", "-aCalculator", "/etc/passwd", "file:///etc/passwd", "file://srv/share/x.exe",
-		`\\srv\share\x.exe`, "//srv/share/x.exe", `C:\Windows\System32\calc.exe`, "smb://srv/share", "ms-msdt:/id",
-		"javascript:alert(1)", "https:", "https:///x", "https:x", " https://clients.yorkhost.fr",
-		"http://clients.yorkhost.fr/pay/1", "http://127.0.0.1.example.test/", "http://127.0.0.1@example.test/",
-	} {
-		if err := checkWebURL(u); !errors.Is(err, errUnsafeURL) {
-			t.Errorf("%q : erreur = %v, attendu errUnsafeURL", u, err)
-		}
-	}
-}
-
 func TestOpenPDFRefusesOtherExtensions(t *testing.T) {
 	t.Setenv("YORKHOST_NO_BROWSER", "1") // ne jamais rien lancer pendant les tests
 	for _, f := range []string{"facture.exe", "facture.pdf.desktop", "facture"} {
@@ -127,8 +108,8 @@ func TestDownloadRefusesUnsafeURLs(t *testing.T) {
 	srv := httptest.NewServer(http.RedirectHandler("http://clients.example.test/f.pdf", http.StatusFound))
 	defer srv.Close()
 	for _, u := range []string{"http://clients.example.test/f.pdf", "file:///etc/passwd", srv.URL} {
-		if err := download(context.Background(), u, &bytes.Buffer{}); !errors.Is(err, errUnsafeURL) {
-			t.Errorf("%s : erreur = %v, attendu errUnsafeURL", u, err)
+		if err := download(context.Background(), u, &bytes.Buffer{}); !errors.Is(err, safeurl.ErrUnsafe) {
+			t.Errorf("%s : erreur = %v, attendu safeurl.ErrUnsafe", u, err)
 		}
 	}
 }

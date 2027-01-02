@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/YorkHost-fr/yorkhost-cli/internal/output"
+	"github.com/YorkHost-fr/yorkhost-cli/internal/safeurl"
 )
 
 // machine : ce qui distingue VPS et serveurs de jeu (mêmes verbes).
@@ -349,6 +351,9 @@ func newVPSSSHCmd(a *App) *cobra.Command {
 			if len(ref) > 1 {
 				return usageErr(errors.New("un seul VPS ; placez la commande après --"))
 			}
+			if user != "" && !sshUserRe.MatchString(user) {
+				return usageErr(fmt.Errorf("utilisateur SSH invalide %q", user))
+			}
 			id, err := a.resolveService(ctx(cmd), ref, "vps")
 			if err != nil {
 				return err
@@ -368,11 +373,15 @@ func newVPSSSHCmd(a *App) *cobra.Command {
 			if user == "" {
 				user = "root"
 			}
+			target, err := sshDest(user, host)
+			if err != nil {
+				return err
+			}
 			sshArgs := []string{}
 			if port != 0 && port != 22 {
 				sshArgs = append(sshArgs, "-p", fmt.Sprint(port))
 			}
-			sshArgs = append(sshArgs, user+"@"+host)
+			sshArgs = append(sshArgs, target)
 			sshArgs = append(sshArgs, rest...)
 			return a.runSSH(sshArgs)
 		},
@@ -380,6 +389,22 @@ func newVPSSSHCmd(a *App) *cobra.Command {
 	cmd.Flags().StringVarP(&user, "user", "l", "", "utilisateur (défaut : celui du VPS, sinon root)")
 	cmd.Flags().IntVar(&port, "port", 22, "port SSH")
 	return cmd
+}
+
+var (
+	sshUserRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$`)
+	sshHostRe = regexp.MustCompile(`^[A-Za-z0-9:][A-Za-z0-9.:-]{0,252}$`)
+)
+
+// sshDest : destination « utilisateur@hôte » à partir de valeurs de l'API. Une
+// valeur commençant par « - » serait lue par ssh comme une option, dont
+// ProxyCommand, qui exécute une commande locale. Pas de « -- » avant la
+// destination : ssh cesserait d'accepter les options placées après (-L…).
+func sshDest(user, host string) (string, error) {
+	if !sshUserRe.MatchString(user) || !sshHostRe.MatchString(host) {
+		return "", fmt.Errorf("destination SSH refusée : %q", user+"@"+host)
+	}
+	return user + "@" + host, nil
 }
 
 // runSSH : lance ssh en relayant le terminal ; son code de sortie est le nôtre.
@@ -498,7 +523,7 @@ func (a *App) openURL(u string) {
 	}
 	if err := a.OpenBrowser(u); err == nil {
 		a.Printer.Info("Ouvert dans le navigateur.")
-	} else if errors.Is(err, errUnsafeURL) {
-		a.Printer.Warn("%v", err)
+	} else if errors.Is(err, safeurl.ErrUnsafe) {
+		a.Printer.Warn("lien refusé : %v", err)
 	}
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/YorkHost-fr/yorkhost-cli/internal/api"
 	"github.com/YorkHost-fr/yorkhost-cli/internal/config"
 	"github.com/YorkHost-fr/yorkhost-cli/internal/output"
+	"github.com/YorkHost-fr/yorkhost-cli/internal/safeurl"
 	"github.com/YorkHost-fr/yorkhost-cli/internal/version"
 )
 
@@ -356,6 +357,9 @@ configuration à copier pour votre client. Deux méthodes :
   yorkhost mcp --client cursor`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := safeurl.Check(a.APIURL()); err != nil {
+				return fmt.Errorf("adresse de l'API %q refusée : %w", a.APIURL(), err)
+			}
 			u := a.APIURL() + "/client/mcp"
 			key := "yhk_client_v1_…"
 			switch client {
