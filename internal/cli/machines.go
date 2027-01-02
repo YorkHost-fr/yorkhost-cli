@@ -493,7 +493,12 @@ func (a *App) openURL(u string) {
 		return
 	}
 	fmt.Fprintln(a.Stdout, u)
-	if a.OpenBrowser != nil && a.OpenBrowser(u) == nil {
+	if a.OpenBrowser == nil {
+		return
+	}
+	if err := a.OpenBrowser(u); err == nil {
 		a.Printer.Info("Ouvert dans le navigateur.")
+	} else if errors.Is(err, errUnsafeURL) {
+		a.Printer.Warn("%v", err)
 	}
 }

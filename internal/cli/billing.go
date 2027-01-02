@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,6 +21,16 @@ import (
 )
 
 var invoiceStatuses = []string{"paid", "unpaid", "cancelled", "refunded"}
+
+// L'ID sert aussi à nommer le PDF : ni séparateur de chemin, ni « .. ».
+var invoiceIDRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
+
+func invoiceArg(args []string) (string, error) {
+	if len(args) == 0 || !invoiceIDRe.MatchString(args[0]) {
+		return "", usageErr(errors.New("ID de facture invalide (voir « yorkhost invoice list »)"))
+	}
+	return args[0], nil
+}
 
 func newInvoiceCmd(a *App) *cobra.Command {
 	cmd := &cobra.Command{
@@ -68,8 +79,12 @@ func newInvoiceCmd(a *App) *cobra.Command {
 		Short: "Détail d'une facture et de ses lignes",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := invoiceArg(args)
+			if err != nil {
+				return err
+			}
 			var m map[string]any
-			if err := a.Client().Get(ctx(cmd), path("invoices", args[0]), nil, &m); err != nil {
+			if err := a.Client().Get(ctx(cmd), path("invoices", id), nil, &m); err != nil {
 				return err
 			}
 			if a.Printer.Machine() {
@@ -107,8 +122,12 @@ func newInvoiceCmd(a *App) *cobra.Command {
   yorkhost invoice pdf 4242 --file ~/compta/ --open`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := invoiceArg(args)
+			if err != nil {
+				return err
+			}
 			var m map[string]any
-			if err := a.Client().Get(ctx(cmd), path("invoices", args[0], "pdf"), nil, &m); err != nil {
+			if err := a.Client().Get(ctx(cmd), path("invoices", id, "pdf"), nil, &m); err != nil {
 				return err
 			}
 			u := str(m, "url")
@@ -117,9 +136,9 @@ func newInvoiceCmd(a *App) *cobra.Command {
 			}
 			dest := file
 			if dest == "" {
-				dest = "facture-" + args[0] + ".pdf"
+				dest = "facture-" + id + ".pdf"
 			} else if st, err := os.Stat(dest); err == nil && st.IsDir() {
-				dest = filepath.Join(dest, "facture-"+args[0]+".pdf")
+				dest = filepath.Join(dest, "facture-"+id+".pdf")
 			}
 			if dest == "-" {
 				return download(ctx(cmd), u, a.Stdout)
@@ -131,9 +150,10 @@ func newInvoiceCmd(a *App) *cobra.Command {
 			if a.Printer.Machine() {
 				_ = a.Printer.Raw(map[string]any{"file": dest})
 			}
-			if openIt && a.OpenBrowser != nil {
-				abs, _ := filepath.Abs(dest)
-				_ = a.OpenBrowser("file://" + filepath.ToSlash(abs))
+			if openIt && a.OpenPDF != nil {
+				if err := a.OpenPDF(dest); err != nil {
+					a.Printer.Warn("PDF non ouvert : %v", err)
+				}
 			}
 			return nil
 		},
@@ -150,18 +170,22 @@ de paiement de l'espace client (carte avec 3-D Secure, PayPal, crédit du compte
 Aucun moyen de paiement ne transite par le CLI ni par l'API.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := invoiceArg(args)
+			if err != nil {
+				return err
+			}
 			var m map[string]any
-			if err := a.Client().Get(ctx(cmd), path("invoices", args[0], "payment-link"), nil, &m); err != nil {
+			if err := a.Client().Get(ctx(cmd), path("invoices", id, "payment-link"), nil, &m); err != nil {
 				return err
 			}
 			if str(m, "status") != "unpaid" || str(m, "payment_url") == "" {
 				if a.Printer.Machine() {
 					return a.Printer.Raw(m)
 				}
-				a.Printer.Success("Facture %s : %s, rien à payer.", args[0], output.Status(str(m, "status")))
+				a.Printer.Success("Facture %s : %s, rien à payer.", id, output.Status(str(m, "status")))
 				return nil
 			}
-			a.Printer.Info("Facture %s : %s à régler.", args[0], output.Money(str(m, "currency"))(m["total"]))
+			a.Printer.Info("Facture %s : %s à régler.", id, output.Money(str(m, "currency"))(m["total"]))
 			a.openURL(str(m, "payment_url"))
 			return nil
 		},
@@ -179,12 +203,24 @@ func invoiceTotal(m map[string]any) any {
 
 // download : lien signé (valable quelques minutes, sans jeton).
 func download(c context.Context, u string, w io.Writer) error {
+	if err := checkWebURL(u); err != nil {
+		return err
+	}
 	req, err := http.NewRequestWithContext(c, http.MethodGet, u, nil)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("User-Agent", version.UserAgent())
-	res, err := (&http.Client{Timeout: 2 * time.Minute}).Do(req)
+	client := &http.Client{
+		Timeout: 2 * time.Minute,
+		CheckRedirect: func(r *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return errors.New("trop de redirections")
+			}
+			return checkWebURL(r.URL.String())
+		},
+	}
+	res, err := client.Do(req)
 	if err != nil {
 		return err
 	}

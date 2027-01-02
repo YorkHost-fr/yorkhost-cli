@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strconv"
@@ -185,8 +187,51 @@ func (a *App) waitFor(c context.Context, what string, timeout time.Duration, che
 	}
 }
 
-// openBrowser : ouvre une URL dans le navigateur par défaut.
+// errUnsafeURL : lien reçu qui n'est pas une adresse web sûre.
+var errUnsafeURL = errors.New("lien refusé : seules les adresses https:// sont acceptées")
+
+// checkWebURL : n'accepte que https://, ou http:// vers la machine locale
+// (développement). Les liens viennent des réponses de l'API : sans ce contrôle,
+// file:, smb: ou un schéma d'application serait confié tel quel au système.
+func checkWebURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return errUnsafeURL
+	}
+	if u.Scheme == "https" || u.Scheme == "http" && isLoopback(u.Hostname()) {
+		return nil
+	}
+	return errUnsafeURL
+}
+
+func isLoopback(host string) bool {
+	ip := net.ParseIP(host)
+	return host == "localhost" || ip != nil && ip.IsLoopback()
+}
+
+// openBrowser : ouvre une adresse web dans le navigateur par défaut.
 func openBrowser(u string) error {
+	if err := checkWebURL(u); err != nil {
+		return err
+	}
+	return launch(u)
+}
+
+// openPDF : ouvre un PDF local dans la visionneuse par défaut. Le contenu
+// vient du réseau : toute autre extension pourrait lancer un programme.
+func openPDF(file string) error {
+	if !strings.EqualFold(filepath.Ext(file), ".pdf") {
+		return errors.New("seul un fichier .pdf peut être ouvert")
+	}
+	abs, err := filepath.Abs(file)
+	if err != nil {
+		return err
+	}
+	return launch("file://" + filepath.ToSlash(abs))
+}
+
+// launch : confie une cible déjà vérifiée au système (voir openBrowser, openPDF).
+func launch(u string) error {
 	if os.Getenv("YORKHOST_NO_BROWSER") != "" {
 		return errors.New("navigateur désactivé")
 	}

@@ -47,6 +47,7 @@ type App struct {
 	Stdout      io.Writer
 	Stderr      io.Writer
 	OpenBrowser func(string) error
+	OpenPDF     func(string) error
 	Interactive *bool
 
 	client *api.Client
@@ -54,7 +55,7 @@ type App struct {
 
 // NewApp : application avec les entrées/sorties du process.
 func NewApp() *App {
-	return &App{Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, OpenBrowser: openBrowser}
+	return &App{Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, OpenBrowser: openBrowser, OpenPDF: openPDF}
 }
 
 // APIURL : URL de l'API résolue.

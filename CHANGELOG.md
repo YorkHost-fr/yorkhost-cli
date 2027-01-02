@@ -13,6 +13,14 @@ versions : [SemVer](https://semver.org/lang/fr/).
   ne suffit pas), `disable` demande confirmation. Refus `smtp_*` affichés en français avec un
   conseil. Nécessite yorkhost-api avec les routes `/client/v1/antiddos/rules/smtp-outbound`.
 
+### Sécurité
+
+- Seuls les liens `https://` reçus de l'API sont ouverts dans le navigateur ou téléchargés
+  (`http://` reste admis vers la machine locale, pour le développement).
+- `invoice get/pdf/pay` refusent un ID contenant autre chose que des lettres, chiffres, `-` et `_` :
+  il ne peut plus faire écrire le PDF hors du dossier choisi.
+- `invoice pdf --open` n'ouvre que des fichiers `.pdf`.
+
 ## [0.2.0] - 2026-11-01
 
 ### Ajouté
