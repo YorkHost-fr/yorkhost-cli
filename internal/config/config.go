@@ -31,6 +31,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/YorkHost-fr/yorkhost-cli/internal/safeurl"
 )
 
 const (
@@ -242,8 +244,10 @@ func (p *Profile) Set(key, value string) error {
 	value = strings.TrimSpace(value)
 	switch key {
 	case "api_url":
-		if value != "" && !strings.HasPrefix(value, "https://") && !strings.HasPrefix(value, "http://") {
-			return fmt.Errorf("api_url doit commencer par https://")
+		if value != "" {
+			if err := safeurl.Check(value); err != nil {
+				return fmt.Errorf("api_url : %w", err)
+			}
 		}
 		p.APIURL = strings.TrimRight(value, "/")
 	case "output":

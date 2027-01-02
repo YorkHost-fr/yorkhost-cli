@@ -5,6 +5,16 @@ versions : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.3.2] - 2027-01-02
+
+### Sécurité
+
+- `vps ssh`, `sandbox ssh` et `sandbox create --ssh` vérifient l'utilisateur et l'hôte reçus de l'API :
+  une valeur commençant par `-` ne peut plus être lue par `ssh` comme une option.
+- L'adresse de l'API (`api_url`, `--api-url`, `YORKHOST_API_URL`) doit être en `https://`, redirections
+  comprises : clés API et jetons ne partent plus en clair. `http://` reste admis vers la machine
+  locale uniquement. Une API de test en `http://` sur le réseau local n'est donc plus acceptée.
+
 ## [0.3.1] - 2027-01-02
 
 ### Sécurité
@@ -67,7 +77,8 @@ versions : [SemVer](https://semver.org/lang/fr/).
 - Releases GoReleaser (Linux, macOS, Windows, FreeBSD ; deb, rpm, apk), scripts d'installation
   avec vérification SHA-256.
 
-[Non publié]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.3.1...HEAD
+[Non publié]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/YorkHost-fr/yorkhost-cli/compare/v0.1.1...v0.2.0

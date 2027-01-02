@@ -17,6 +17,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/YorkHost-fr/yorkhost-cli/internal/output"
+	"github.com/YorkHost-fr/yorkhost-cli/internal/safeurl"
 	"github.com/YorkHost-fr/yorkhost-cli/internal/version"
 )
 
@@ -203,24 +204,12 @@ func invoiceTotal(m map[string]any) any {
 
 // download : lien signé (valable quelques minutes, sans jeton).
 func download(c context.Context, u string, w io.Writer) error {
-	if err := checkWebURL(u); err != nil {
-		return err
-	}
 	req, err := http.NewRequestWithContext(c, http.MethodGet, u, nil)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("User-Agent", version.UserAgent())
-	client := &http.Client{
-		Timeout: 2 * time.Minute,
-		CheckRedirect: func(r *http.Request, via []*http.Request) error {
-			if len(via) >= 10 {
-				return errors.New("trop de redirections")
-			}
-			return checkWebURL(r.URL.String())
-		},
-	}
-	res, err := client.Do(req)
+	res, err := (&http.Client{Timeout: 2 * time.Minute, Transport: safeurl.Transport{}}).Do(req)
 	if err != nil {
 		return err
 	}

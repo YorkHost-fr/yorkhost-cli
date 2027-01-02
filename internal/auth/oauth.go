@@ -283,12 +283,12 @@ func postForm(ctx context.Context, c *api.Client, path string, form url.Values) 
 	}
 	res, err := c.HTTP.Do(req)
 	if err != nil {
-		return nil, 0, &api.NetworkError{URL: c.BaseURL, Err: err}
+		return nil, 0, c.NetError(err)
 	}
 	defer res.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if err != nil {
-		return nil, 0, &api.NetworkError{URL: c.BaseURL, Err: err}
+		return nil, 0, c.NetError(err)
 	}
 	return b, res.StatusCode, nil
 }
